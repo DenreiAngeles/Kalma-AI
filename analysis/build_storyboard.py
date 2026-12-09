@@ -1,7 +1,12 @@
-"""Build the course storyboard from the checked-in analysis charts."""
+"""Build the course storyboard from the checked-in analysis charts.
+
+The text figures are taken from README_DS.md. After rerunning the notebooks,
+update the figures and interpretations here if the results change.
+"""
 
 from pathlib import Path
 
+from PIL import Image
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.styles import ParagraphStyle
@@ -42,8 +47,13 @@ def frame(canvas, page, label, title, source):
     paragraph(canvas, str(page), 934, 35, 26, 10, MUTED, True)
 
 
-def picture(canvas, path, x, y, width, height):
-    image = ImageReader(str(ROOT / path))
+def picture(canvas, path, x, y, width, height, *, top_fraction=None):
+    if top_fraction is None:
+        image = ImageReader(str(ROOT / path))
+    else:
+        with Image.open(ROOT / path) as original:
+            right, bottom = original.size
+            image = ImageReader(original.crop((0, 0, right, round(bottom * top_fraction))))
     image_width, image_height = image.getSize()
     scale = min(width / image_width, height / image_height)
     w, h = image_width * scale, image_height * scale
@@ -127,7 +137,8 @@ def build():
         "07_correlation_heatmap", "0.66–0.80", "correlations between the three scales",
         "Respondents with higher scores on one scale tended to score higher on others. "
         "This helped motivate a check-in that reflects combinations of experiences. "
-        "Correlations describe how scores vary together in this sample.",
+        "The heatmap also includes personality measures: emotional stability, "
+        "extraversion and conscientiousness.",
         "Source: DASS-42 responses  ·  Notebook 01  ·  Pearson correlations",
     )
 
@@ -144,9 +155,10 @@ def build():
     ]
     top = 411
     for heading, description in items:
-        top = paragraph(canvas, heading, 48, top, 616, 21, ACCENT, True)
-        top = paragraph(canvas, description, 48, top - 5, 616, 16, MUTED) - 24
-    picture(canvas, "docs/screenshots/ds_ai_result_feeling_low.png", 711, 65, 225, 371)
+        top = paragraph(canvas, heading, 48, top, 582, 21, ACCENT, True)
+        top = paragraph(canvas, description, 48, top - 5, 582, 16, MUTED) - 24
+    picture(canvas, "docs/screenshots/ds_ai_result_feeling_low.png",
+            658, 70, 302, 365, top_fraction=0.59)
     canvas.showPage()
 
     frame(canvas, 9, "References", "Sources and reproducibility",
