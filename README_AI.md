@@ -44,6 +44,8 @@ All are established algorithms from scikit-learn (Pedregosa et al., 2011). Nothi
 | 5. Explain one result | **Leave-one-out** feature contribution (Robnik-Šikonja & Kononenko, 2008) | Explainable AI | Phone |
 | 6. Safety, suggestions, trend | **IF–THEN rules** | Rule-based reasoning | Phone |
 | 7. Friendly wording only | Gemini (already in Kalma) | Generative AI | Phone → Google |
+| 8. What usually comes next for you | **Markov chain** with a population prior (Dirichlet smoothing) | Probabilistic model | Notebook → phone (§8) |
+| 9. Notice a rough patch early | **CUSUM change-point detection** (Page, 1954) on a personal **EWMA** baseline (Roberts, 1959) | Sequential anomaly detection | Notebook → phone (§8) |
 
 ## 3. How it was built, with results
 
@@ -270,6 +272,64 @@ Debug builds need their App Check debug token registered in the Firebase console
 - **Not clinical:** the DASS is a screening tool. The app describes patterns and points to support; it does not diagnose or treat.
 - **Safety stays deterministic:** risk-related answers are handled by fixed rules, not by a learned model or by Gemini.
 
+## 8. Mood trend early-warning
+
+The patterns model reads **one** check-in. This feature looks at the **sequence**: from the mood, strength and time that every check-in already saves, it learns what tends to come next *for this person*, and notices when the last stretch has been heavier than *their own* usual. **No new data is collected.** Everything is in [`analysis/04_mood_trends.ipynb`](analysis/04_mood_trends.ipynb).
+
+### 8.1 Data
+DASS-42 has one survey per person, so it can't teach anything about change over time. We use **StudentLife** (Wang et al., 2014): 49 Dartmouth students over a 10-week term, asked several times a day *"how do you feel?"* with the **Photographic Affect Meter** (PAM; Pollak et al., 2011), and given the PHQ-9 before and after. We use the open RData copy on Zenodo (Fryer, 2019; CC BY 4.0). Only the two small tables needed are kept in `analysis/data/`, and `analysis/mood_utils.py` can fetch them again.
+
+- Each of the 16 PAM photos is mapped to the closest of Kalma's 9 moods, e.g. *frustrated* → Angry and *sleepy* → Tired. PAM has no strength slider, so the most unpleasant column counts as strength 5 and the rest as 3.
+- People open Kalma about once a day, so we keep **the last check-in of each day**, for students with at least 14 such days: **2,273 daily check-ins from 45 students**.
+- Each check-in becomes a **state** (*good*: Happy, Calm, Grateful; *neutral*: Okay, Tired; *heavy*: Anxious, Sad, Angry, Overwhelmed) and a **load** between 0 and 1: `base[state] + slope[state] × (strength − 3) / 2`.
+
+### 8.2 "What usually comes next for you": a personal Markov chain
+A 3×3 transition matrix gives P(next state | today's state). Each person's own transition counts are blended with a population prior: `P = (counts + α · P_pop) / (n + α)`. A new user gets the population answer, and it becomes theirs as they log. We evaluated with 4-fold cross-validation over students, predicting every next day online from only the earlier days:
+
+| Model | Log-loss (lower is better) | Accuracy |
+|---|---|---|
+| **Personal Markov chain, α = 10 (chosen)** | **0.985** | **53.0%** |
+| This person's mix so far | 0.983 | 52.5% |
+| Population only | 1.027 | 48.7% |
+| Same as yesterday | 1.294 | 48.5% |
+
+**Honest reading:** blending beats both the population alone and the person alone, and clearly beats "same as yesterday". It only **ties** the person's own mix, so day to day momentum adds little once someone's usual is known. The app therefore words it as *"what usually comes next for you"*, not as a forecast. It still works from the first check-in and becomes personal as the user logs more.
+
+### 8.3 "Has the last stretch been heavier than your usual?": CUSUM
+CUSUM adds up how far each check-in's load sits above the person's baseline, minus a slack `k`, and alerts when the total passes `h`. The baseline is an EWMA that freezes while the total is climbing, so a rough patch can't quietly become the new normal.
+
+- **Test design (semi-synthetic):** no one labelled when a student's real downturn began. So, in each real series, from a random point on, we replaced 30% or 50% of days with real heavy check-ins from the data.
+- **Scoring:** a method *catches* a downturn if it alerts within 15 check-ins. Every method was tuned on training students to catch as many as possible with **at most 1 false alarm per 30 check-ins**, then scored on held-out students:
+
+| Method (tuned the same way) | Downturns caught | Median delay | False alarms / 30 check-ins |
+|---|---|---|---|
+| **CUSUM (k = 0.15, h = 1.5, λ = 0.1)** | **87.5%** | 4 check-ins | 0.91 |
+| Rolling mean, last 5 vs before | 75.8% | 3 | 0.68 |
+| The app's 3-vs-3 trend rule, applied to load | 40.0% | 2 | 0.55 |
+
+Across every setting tried, CUSUM catches more downturns than the other two for the same number of false alarms (`charts/31_detector_tradeoff.png`).
+
+**A real-world check that did not work out:** on the unmodified data, students whose PHQ-9 rose by 3 or more points did **not** get more alerts in the second half of term (Spearman ρ = −0.03; 9 vs 27 students). PHQ-9 is a two-week recall answered once, the sample is small, and PAM is an in-the-moment pick, so this doesn't disprove anything. It does mean an alert must only ever say *"heavier than your usual"*, never anything clinical.
+
+### 8.4 In the app
+| File | Role |
+|---|---|
+| [`lib/services/mood_trend_model.dart`](lib/services/mood_trend_model.dart) | Pure Dart: `loadOf`, `nextStateProbabilities`, `cusum`, `explain` (the check-ins that added most to the alert), `isRoughPatch` |
+| [`lib/services/mood_trend_service.dart`](lib/services/mood_trend_service.dart) | Loads [`assets/models/kalma_mood_trend_model.json`](assets/models/kalma_mood_trend_model.json), summarises the last 60 check-ins, gives Gemini a one-line label |
+| [`lib/widgets/mood_trend_card.dart`](lib/widgets/mood_trend_card.dart) | *Your mood lately* on Mood History: the outlook bars, and when there's a rough patch, a gentle note with breathing / journal / Kasama and a link to Safety |
+| [`test/mood_trend_model_test.dart`](test/mood_trend_model_test.dart) | Dart-vs-Python parity on 65 cases plus edge cases and service tests |
+
+- **When it shows:** only after **7 check-ins**. A rough patch shows when CUSUM alerted within the last 5 check-ins.
+- **Privacy:** everything is computed on the phone from moods the app already stores, and nothing new is saved. Gemini gets one sentence (*heavier than this person's own usual* or *around their usual*): for the orb greeting, and in chat only with Memory on, like the pattern label.
+- **Safety:** the crisis-word and safety-card rules still run first and are unchanged.
+- **Testing:** the Dart model matched Python on all 65 parity cases: 2,758 checks of loads, outlook probabilities, CUSUM values, alerts and explanations, within 0.0001.
+
+### 8.5 Limitations
+- **Population:** US college students in 2013, not Filipino Kalma users. α, k and h should be re-tuned once there is consented, anonymised Kalma data.
+- **Mapping:** the PAM-to-Kalma mapping and the strength rule are assumptions. *Okay* and *Overwhelmed* never appear in the training data.
+- **Testing:** detection rates come from injected shifts. The one real-outcome check (PHQ-9) showed no link.
+- **Fairness:** no demographic fields were available, so alert rates by group could not be checked.
+
 ## References
 
 Arthur, D., & Vassilvitskii, S. (2007). k-means++: The advantages of careful seeding. In *Proceedings of the Eighteenth Annual ACM-SIAM Symposium on Discrete Algorithms* (pp. 1027–1035). Society for Industrial and Applied Mathematics.
@@ -277,6 +337,8 @@ Arthur, D., & Vassilvitskii, S. (2007). k-means++: The advantages of careful see
 Breiman, L. (2001). Random forests. *Machine Learning, 45*(1), 5–32. https://doi.org/10.1023/A:1010933404324
 
 Efron, B., & Tibshirani, R. J. (1993). *An introduction to the bootstrap*. Chapman & Hall/CRC.
+
+Fryer, D. (2019). *studentlife data in RData format* (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.3529253
 
 Guyon, I., & Elisseeff, A. (2003). An introduction to variable and feature selection. *Journal of Machine Learning Research, 3*, 1157–1182.
 
@@ -290,10 +352,18 @@ Lovibond, S. H., & Lovibond, P. F. (1995). *Manual for the Depression Anxiety St
 
 Open Source Psychometrics Project. (2019). *Answers to the Depression Anxiety Stress Scales* [Data set]. https://openpsychometrics.org/_rawdata/
 
+Page, E. S. (1954). Continuous inspection schemes. *Biometrika, 41*(1/2), 100–115. https://doi.org/10.2307/2333009
+
 Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, É. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825–2830.
 
+Pollak, J. P., Adams, P., & Gay, G. (2011). PAM: A photographic affect meter for frequent, in situ measurement of affect. In *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems* (pp. 725–734). ACM. https://doi.org/10.1145/1978942.1979047
+
 Republic Act No. 10173. (2012). *Data Privacy Act of 2012*. Official Gazette of the Republic of the Philippines. https://www.officialgazette.gov.ph/2012/08/15/republic-act-no-10173/
+
+Roberts, S. W. (1959). Control chart tests based on geometric moving averages. *Technometrics, 1*(3), 239–250. https://doi.org/10.1080/00401706.1959.10489860
 
 Robnik-Šikonja, M., & Kononenko, I. (2008). Explaining classifications for individual instances. *IEEE Transactions on Knowledge and Data Engineering, 20*(5), 589–600. https://doi.org/10.1109/TKDE.2007.190734
 
 Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. *Journal of Computational and Applied Mathematics, 20*, 53–65. https://doi.org/10.1016/0377-0427(87)90125-7
+
+Wang, R., Chen, F., Chen, Z., Li, T., Harari, G., Tignor, S., Zhou, X., Ben-Zeev, D., & Campbell, A. T. (2014). StudentLife: Assessing mental health, academic performance and behavioral trends of college students using smartphones. In *Proceedings of the 2014 ACM International Joint Conference on Pervasive and Ubiquitous Computing* (pp. 3–14). ACM. https://doi.org/10.1145/2632048.2632054

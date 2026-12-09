@@ -5,6 +5,7 @@ import '../services/pattern_model.dart';
 import '../services/pattern_service.dart';
 import '../services/wellness_service.dart';
 import '../state/app_state.dart';
+import '../widgets/mood_trend_card.dart';
 
 class MoodHistoryPage extends StatelessWidget {
   const MoodHistoryPage({super.key});
@@ -354,6 +355,9 @@ class MoodHistoryPage extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                MoodTrendCard(
+                  moodsNewestFirst: [for (final r in records) r.data()],
                 ),
                 ..._patternSection(
                   context,
