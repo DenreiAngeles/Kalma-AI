@@ -8,8 +8,8 @@ A second AI feature, **mood trend early-warning**, looks at the *sequence* of a 
 
 | Course | Document | In short |
 |---|---|---|
-| **Fundamentals of Data Science** | [**README_DS.md**](README_DS.md) | Dataset, cleaning, exploratory findings, limitations |
-| **Artificial Intelligence** | [**README_AI.md**](README_AI.md) | Algorithms (K-means, logistic regression, leave-one-out explanation, rules), results, integration into the app, tests |
+| **Fundamentals of Data Science** | [**README_DS.md**](README_DS.md) · [Storyboard PDF](docs/kalma-ds-storyboard.pdf) | Dataset, cleaning, exploratory findings, limitations |
+| **Artificial Intelligence** | [**README_AI.md**](README_AI.md) · [Test results](README_AI.md#5-testing) | Experience patterns, mood trends, app integration, and verification |
 
 ## The features
 
