@@ -241,6 +241,11 @@ Firestore security rules on `users/{uid}/moods` were updated to accept the five 
 | **Data:** "1 in N" per age group, sensitive items never shown | Pass |
 | **Check-in widget:** safety navigation and save-error message, regular check-in, pattern result sheet | Pass with a simulated mood save |
 | **End to end on the iOS simulator:** check-in → save to Firestore → result sheet | Verified |
+| **Redmi Android, debug build:** regular check-in with the optional cards skipped | Saved to Firestore and appeared in Mood History |
+| **Redmi Android, debug build:** check-in with a regular card | Opened the pattern result with an explanation and a suggested tool |
+| **Redmi Android, debug build:** check-in with a safety card | Opened the Safety page directly |
+
+The Redmi checks used a signed-in test account and live Firestore. The save-error message was verified in the Flutter widget test, which completes the simulated write with an error after the Safety page has opened.
 
 ```bash
 flutter test     # 13 tests, all passing
