@@ -11,7 +11,14 @@ import '../widgets/age_group_sheet.dart';
 import '../widgets/pattern_result_sheet.dart';
 
 class MoodCheckinPage extends StatefulWidget {
-  const MoodCheckinPage({super.key});
+  const MoodCheckinPage({super.key, this.saveMood});
+
+  final Future<void> Function({
+    required String mood,
+    required int intensity,
+    required String note,
+    required Map<String, dynamic> extra,
+  })? saveMood;
 
   @override
   State<MoodCheckinPage> createState() => _MoodCheckinPageState();
@@ -80,6 +87,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
     // Rule 1 (before the model): a safety card always goes to the Safety page.
     // Which card was tapped is deliberately not stored.
     final safety = model != null && model.isSafetyTap(_tapped);
+    final safetyMessenger = safety ? ScaffoldMessenger.of(context) : null;
 
     PatternResult? result;
     final extra = <String, dynamic>{};
@@ -95,20 +103,19 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
     }
 
     try {
-      await WellnessService.instance.saveMood(
+      if (safety) {
+        AppRouter.instance.go(KPage.safety);
+      }
+
+      final saveMood = widget.saveMood ?? WellnessService.instance.saveMood;
+      await saveMood(
         mood: _selectedMood!,
         intensity: _intensity,
         note: _noteController.text.trim(),
         extra: extra,
       );
 
-      if (!mounted) return;
-
-      if (safety) {
-        showToast(context, "Saved. You don't have to go through this alone.");
-        AppRouter.instance.go(KPage.safety);
-        return;
-      }
+      if (!mounted || safety) return;
 
       if (result != null && model != null) {
         final next = await _showPatternResult(model, result);
@@ -121,6 +128,18 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
       AppRouter.instance.go(KPage.home);
     } catch (e) {
       debugPrint('Mood save error: $e');
+      if (safety) {
+        if (safetyMessenger != null &&
+            safetyMessenger.mounted &&
+            AppRouter.instance.current == KPage.safety) {
+          safetyMessenger.showSnackBar(
+            const SnackBar(
+              content: Text('Your mood check-in could not be saved.'),
+            ),
+          );
+        }
+        return;
+      }
       if (!mounted) return;
 
       showToast(context, 'Unable to save your mood. Please try again.');
