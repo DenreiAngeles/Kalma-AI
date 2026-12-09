@@ -11,7 +11,14 @@ import '../widgets/age_group_sheet.dart';
 import '../widgets/pattern_result_sheet.dart';
 
 class MoodCheckinPage extends StatefulWidget {
-  const MoodCheckinPage({super.key});
+  const MoodCheckinPage({super.key, this.saveMood});
+
+  final Future<void> Function({
+    required String mood,
+    required int intensity,
+    required String note,
+    required Map<String, dynamic> extra,
+  })? saveMood;
 
   @override
   State<MoodCheckinPage> createState() => _MoodCheckinPageState();
@@ -100,7 +107,8 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
         AppRouter.instance.go(KPage.safety);
       }
 
-      await WellnessService.instance.saveMood(
+      final saveMood = widget.saveMood ?? WellnessService.instance.saveMood;
+      await saveMood(
         mood: _selectedMood!,
         intensity: _intensity,
         note: _noteController.text.trim(),

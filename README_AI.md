@@ -237,10 +237,11 @@ Firestore security rules on `users/{uid}/moods` were updated to accept the five 
 | **Explanation:** leave-one-out cards vs the notebook's results | Match |
 | **Rules:** safety cards skip the model; no taps → *Mostly okay*; trend cases | Pass |
 | **Data:** "1 in N" per age group, sensitive items never shown | Pass |
+| **Check-in widget:** safety navigation and save-error message, regular check-in, pattern result sheet | Pass with a simulated mood save |
 | **End to end on the iOS simulator:** check-in → save to Firestore → result sheet | Verified |
 
 ```bash
-flutter test     # 10 tests, all passing
+flutter test     # 13 tests, all passing
 ```
 
 ## 6. How to run
