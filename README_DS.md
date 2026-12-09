@@ -5,6 +5,8 @@
 **Repository:** fork of [JaredAningalan/Kalma](https://github.com/JaredAningalan/Kalma), a mobile companion for emotional wellness support
 **Companion document:** [README_AI.md](README_AI.md) shows how these findings became a feature inside the app.
 
+[Read the Data Science storyboard (PDF)](docs/kalma-ds-storyboard.pdf). It follows the ASEAN Data Science Explorers landscape storyboard format for this course and uses the charts exported by the project notebooks. To regenerate it from the checked-in charts, install ReportLab and run `python analysis/build_storyboard.py` from the repository root.
+
 > **Not a diagnosis.** This analysis describes the people who took an online questionnaire. It does not diagnose anyone, and it does not measure whole countries.
 
 ---
