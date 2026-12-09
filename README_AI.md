@@ -332,6 +332,13 @@ Across every setting tried, CUSUM catches more downturns than the other two for 
 - **Safety:** the crisis-word and safety-card rules still run first and are unchanged.
 - **Testing:** the Dart model matched Python on all 65 parity cases: 2,758 checks of loads, outlook probabilities, CUSUM values, alerts and explanations, within 0.0001.
 
+<p align="center">
+  <img src="docs/screenshots/ai_mood_trend_rough_patch.png" width="260" alt="Mood trend card noticing a rough patch">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/ai_mood_trend_after_rough_patch.png" width="260" alt="Outlook bars: what usually comes next for you">
+</p>
+<p align="center"><sub>Left: a rough patch, with the check-ins that weighed on it most and suggested tools. Right: the outlook after a heavier day.</sub></p>
+
 ### 8.5 Limitations
 - **Population:** US college students in 2013, not Filipino Kalma users. α, k and h should be re-tuned once there is consented, anonymised Kalma data.
 - **Mapping:** the PAM-to-Kalma mapping and the strength rule are assumptions. *Okay* and *Overwhelmed* never appear in the training data.
