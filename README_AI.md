@@ -240,15 +240,16 @@ Firestore security rules on `users/{uid}/moods` were updated to accept the five 
 | **Rules:** safety cards skip the model; no taps → *Mostly okay*; trend cases | Pass |
 | **Data:** "1 in N" per age group, sensitive items never shown | Pass |
 | **Check-in widget:** safety navigation and save-error message, regular check-in, pattern result sheet | Pass with a simulated mood save |
+| **Mood Trend widget:** same-day entries, dated outlook, and alert expiry | Pass with dated sample records |
 | **End to end on the iOS simulator:** check-in → save to Firestore → result sheet | Verified |
 | **Redmi Android, debug build:** regular check-in with the optional cards skipped | Saved to Firestore and appeared in Mood History |
 | **Redmi Android, debug build:** check-in with a regular card | Opened the pattern result with an explanation and a suggested tool |
 | **Redmi Android, debug build:** check-in with a safety card | Opened the Safety page directly |
 
-The Redmi checks used a signed-in test account and live Firestore. The save-error message was verified in the Flutter widget test, which completes the simulated write with an error after the Safety page has opened.
+The three Redmi checks were repeated on the merged build that includes Mood Trend, using a signed-in test account and live Firestore. The Mood Trend widget tests use dated sample records, and the check-in widget test simulates a write failure after the Safety page has opened.
 
 ```bash
-flutter test     # 13 tests, all passing
+flutter test     # 34 tests, all passing
 ```
 
 ## 6. How to run

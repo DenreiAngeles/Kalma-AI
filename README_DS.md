@@ -5,7 +5,7 @@
 **Repository:** fork of [JaredAningalan/Kalma](https://github.com/JaredAningalan/Kalma), a mobile companion for emotional wellness support
 **Companion document:** [README_AI.md](README_AI.md) shows how these findings became a feature inside the app.
 
-[Read the Data Science storyboard (PDF)](docs/kalma-ds-storyboard.pdf). It follows the ASEAN Data Science Explorers landscape storyboard format for this course and uses the charts exported by the project notebooks. To regenerate it, run `python -m pip install reportlab` and then `python analysis/build_storyboard.py` from the repository root.
+[Read the Data Science storyboard (PDF)](docs/kalma-ds-storyboard.pdf). It follows the ASEAN Data Science Explorers landscape storyboard format for this course. See [Reproduce the storyboard](#reproduce-the-storyboard) for the source figures and PDF build steps.
 
 > **Not a diagnosis.** This analysis describes the people who took an online questionnaire. It does not diagnose anyone, and it does not measure whole countries.
 
@@ -168,6 +168,14 @@ Details are in [README_AI.md](README_AI.md).
 - **Free-text fields.** Field of study is grouped with keyword rules and is missing for 29% of people.
 
 ## 8. How to run
+
+### Reproduce the storyboard
+
+1. Set up Jupyter using the commands below. From `analysis/`, run [`01_dass_eda.ipynb`](analysis/01_dass_eda.ipynb) and then [`03_group_comparisons.ipynb`](analysis/03_group_comparisons.ipynb). Notebook 01 downloads the DASS-42 data if needed.
+2. Check [`insights.json`](analysis/outputs/insights.json) and charts 01, 02, 04, 07, and 08 for the cleaning, sample, age, correlation, and experience pages. Check [`group_comparisons.json`](analysis/outputs/group_comparisons.json) and chart 22 for the age-standardized regional comparison. If the results change, update the figures and interpretation in [`build_storyboard.py`](analysis/build_storyboard.py).
+3. From the repository root, run `python -m pip install reportlab` and then `python analysis/build_storyboard.py`. Open [`docs/kalma-ds-storyboard.pdf`](docs/kalma-ds-storyboard.pdf) and check the regenerated pages.
+
+### Set up Jupyter
 
 From the `analysis/` folder:
 
