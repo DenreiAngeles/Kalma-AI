@@ -34,7 +34,8 @@ class WellnessService {
 
   /// [extra] holds optional experience-pattern fields from the check-in
   /// cards (see PatternService): pattern, patternMix, patternConfidence,
-  /// patternHeaviness, patternModelVersion, cards, safetyFlag.
+  /// patternHeaviness, patternModelVersion. The tapped cards themselves are
+  /// never saved. Firestore rules must allow these keys on users/{uid}/moods.
   Future<void> saveMood({
     required String mood,
     required int intensity,
