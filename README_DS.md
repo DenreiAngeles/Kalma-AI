@@ -127,6 +127,24 @@ The AI part groups people into four "experience patterns". Looked at by age, the
 
 ![Patterns by age](analysis/charts/21_patterns_by_age.png)
 
+### 5.9 Is it really region, or age? (group comparisons)
+Groups can differ in more than one way. To check the results above, we compared groups **inside each age group** ("compare like with like"), with only pandas `groupby`, `mean` and `corr`. Details are in [`analysis/03_group_comparisons.ipynb`](analysis/03_group_comparisons.ipynb).
+
+- **The ASEAN anxiety difference is not an age effect.** ASEAN is about 6 points higher on anxiety in every age group. But ASEAN respondents report *less* depression (about 7 points lower).
+- **Gender:** female respondents are about 12 points higher on anxiety and 10 points higher on stress, but only about 2 points higher on depression. The gap is biggest at ages 13–17.
+- **Philippines:** among 18–24-year-olds, Filipino respondents report the most symptoms (anxiety 65% vs 54% in Malaysia), but there are only 366 of them.
+- **Background:** where people grew up and family size make only small differences (1–5 points).
+
+| Anxiety, severe or worse | Group A | Group B | Difference | Times the rate |
+|---|---|---|---|---|
+| Age 13–17 vs 35+ | 65% | 26% | +39 points | 2.5× |
+| Female vs male | 53% | 39% | +13 points | 1.3× |
+| ASEAN vs rest of world | 52% | 46% | +6 points | 1.1× |
+| Philippines vs Malaysia (18–24) | 65% | 54% | +11 points | 1.2× |
+
+![Region within age](analysis/charts/22_region_within_age.png)
+![Gender within age](analysis/charts/23_gender_within_age.png)
+
 ## 6. From findings to a feature
 
 | Finding | What it meant for Kalma |
