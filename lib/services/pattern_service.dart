@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../state/app_state.dart';
 import 'pattern_model.dart';
@@ -30,6 +31,31 @@ class PatternService {
       debugPrint('Pattern model load error: $e');
     }
     return _model;
+  }
+
+  /// Age group for "you're not alone" comparisons. Asked once, kept only on
+  /// this phone (never sent to Firestore or Gemini).
+  static const String ageGroupKey = 'pattern_age_group';
+  static const String everyone = 'everyone';
+
+  /// The saved age group, [everyone], or null if never asked.
+  Future<String?> ageGroup() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(ageGroupKey);
+    } catch (e) {
+      debugPrint('Age group read error: $e');
+      return everyone;
+    }
+  }
+
+  Future<void> setAgeGroup(String group) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(ageGroupKey, group);
+    } catch (e) {
+      debugPrint('Age group save error: $e');
+    }
   }
 
   static const Map<String, WellnessRecommendation> _tools = {
@@ -75,6 +101,21 @@ class PatternService {
       icon: Icons.bedtime_outlined,
       destination: KPage.silentMode,
     ),
+  };
+
+  /// Patterns from lightest to heaviest (by the model's heaviness), with
+  /// short names for chart axes.
+  static const List<String> lightestToHeaviest = [
+    'Mostly okay',
+    'Stressed & on edge',
+    'Feeling low',
+    'Overwhelmed',
+  ];
+  static const Map<String, String> shortName = {
+    'Mostly okay': 'Okay',
+    'Stressed & on edge': 'Stressed',
+    'Feeling low': 'Low',
+    'Overwhelmed': 'Overwhelmed',
   };
 
   static List<WellnessRecommendation> toolsFor(List<String> ids) => [

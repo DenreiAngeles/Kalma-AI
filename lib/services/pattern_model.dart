@@ -53,6 +53,30 @@ class PatternResult {
 
 enum PatternTrend { lighter, steady, heavier }
 
+/// An experience that is common among people with a pattern, from the
+/// DASS-42 data (all 34,270 respondents). [share] is 0..1.
+class CommonExperience {
+  final String id;
+  final String label;
+  final double share;
+
+  const CommonExperience(
+      {required this.id, required this.label, required this.share});
+
+  /// "7 in 10", rounded to the nearest whole person out of ten.
+  String get inTen => '${(share * 10).round()} in 10';
+}
+
+/// One tapped card and how much it pushed the result toward its pattern.
+class CardReason {
+  final PatternCard card;
+
+  /// How much the pattern's probability would drop without this card.
+  final double drop;
+
+  const CardReason({required this.card, required this.drop});
+}
+
 class PatternModel {
   final int version;
   final List<PatternCard> cards;
@@ -62,9 +86,19 @@ class PatternModel {
   final List<List<double>> weights; // [pattern][card]
   final double threshold;
   final Map<String, double> heaviness;
-  final Map<String, double> shareYoungAsean;
-  final Map<String, int> oneInYoungAsean;
+
+  /// Share of all respondents in each pattern, and the same as "1 in N".
+  final Map<String, double> share;
+  final Map<String, int> oneIn;
+
+  /// Age groups the app can compare with (e.g. "13–17", "35+"), and
+  /// "1 in N" per age group and pattern.
+  final List<String> ageGroups;
+  final Map<String, Map<String, int>> oneInByAge;
   final Map<String, PatternSuggestion> suggestions;
+
+  /// Per pattern, the most common experiences, most common first.
+  final Map<String, List<CommonExperience>> alsoCommon;
 
   const PatternModel({
     required this.version,
@@ -75,9 +109,12 @@ class PatternModel {
     required this.weights,
     required this.threshold,
     required this.heaviness,
-    required this.shareYoungAsean,
-    required this.oneInYoungAsean,
+    required this.share,
+    required this.oneIn,
     required this.suggestions,
+    this.alsoCommon = const {},
+    this.ageGroups = const [],
+    this.oneInByAge = const {},
   });
 
   factory PatternModel.fromJson(Map<String, dynamic> j) {
@@ -109,9 +146,9 @@ class PatternModel {
       ],
       threshold: (j['confidence_threshold'] as num).toDouble(),
       heaviness: doubles(j['heaviness']),
-      shareYoungAsean: doubles(j['share_young_asean']),
-      oneInYoungAsean: {
-        for (final e in (j['one_in_young_asean'] as Map? ?? const {}).entries)
+      share: doubles(j['share']),
+      oneIn: {
+        for (final e in (j['one_in'] as Map? ?? const {}).entries)
           e.key as String: (e.value as num).toInt(),
       },
       suggestions: {
@@ -120,6 +157,27 @@ class PatternModel {
             message: (e.value['message'] ?? '') as String,
             tools: [for (final t in e.value['tools'] as List) t as String],
           ),
+      },
+      ageGroups: [
+        for (final g in (j['age_groups'] as List? ?? const [])) g as String,
+      ],
+      oneInByAge: {
+        for (final g in (j['one_in_by_age'] as Map? ?? const {}).entries)
+          g.key as String: {
+            for (final e in (g.value as Map).entries)
+              e.key as String: (e.value as num).toInt(),
+          },
+      },
+      alsoCommon: {
+        for (final e in (j['also_common'] as Map? ?? const {}).entries)
+          e.key as String: [
+            for (final a in e.value as List)
+              CommonExperience(
+                id: a['id'] as String,
+                label: a['label'] as String,
+                share: (a['share'] as num).toDouble(),
+              ),
+          ],
       },
     );
 
@@ -169,6 +227,38 @@ class PatternModel {
       heaviness: heaviness[ranked.first.pattern] ?? 0,
     );
   }
+
+  /// Leave-one-out explanation: for each tapped card, how much less likely
+  /// [result]'s pattern would be if that card had not been tapped. Returns
+  /// the cards that pushed toward the pattern by at least [minDrop],
+  /// strongest first, at most [max]. Empty when no card pushed toward it
+  /// (e.g. "Mostly okay", where tapped cards only pull away).
+  List<CardReason> explain(Set<String> tappedIds, PatternResult result,
+      {double minDrop = 0.02, int max = 3}) {
+    final k = patterns.indexOf(result.pattern);
+    if (k < 0) return const [];
+    final taps = [for (final c in cards) tappedIds.contains(c.id) ? 1 : 0];
+    final pk = probabilities(taps)[k];
+
+    final reasons = <CardReason>[];
+    for (var i = 0; i < cards.length; i++) {
+      if (taps[i] == 0) continue;
+      final without = [...taps]..[i] = 0;
+      final drop = pk - probabilities(without)[k];
+      if (drop >= minDrop) reasons.add(CardReason(card: cards[i], drop: drop));
+    }
+    reasons.sort((a, b) => b.drop.compareTo(a.drop));
+    return reasons.take(max).toList();
+  }
+
+  /// The most common experiences for [pattern] that the person did not tap,
+  /// skipping any shared by fewer than [minShare] of people.
+  List<CommonExperience> alsoCommonFor(String pattern, Set<String> tappedIds,
+          {int count = 2, double minShare = 0.15}) =>
+      [
+        for (final a in alsoCommon[pattern] ?? const <CommonExperience>[])
+          if (!tappedIds.contains(a.id) && a.share >= minShare) a,
+      ].take(count).toList();
 
   /// IF-THEN safety rule: any safety card skips the model entirely.
   bool isSafetyTap(Set<String> tappedIds) =>

@@ -1,6 +1,6 @@
 {
   "name": "kalma_experience_patterns",
-  "version": 2,
+  "version": 3,
   "source": "DASS-42 responses, Open Source Psychometrics Project (2019); K-means (k=4) + multinomial logistic regression",
   "note": "Describes common patterns of experiences. Not a diagnosis.",
   "cards": [
@@ -146,17 +146,75 @@
     "Feeling low": 0.502,
     "Overwhelmed": 0.811
   },
-  "share_young_asean": {
-    "Mostly okay": 0.336,
-    "Stressed & on edge": 0.235,
-    "Feeling low": 0.165,
-    "Overwhelmed": 0.264
+  "share": {
+    "Mostly okay": 0.343,
+    "Stressed & on edge": 0.218,
+    "Feeling low": 0.192,
+    "Overwhelmed": 0.247
   },
-  "one_in_young_asean": {
+  "one_in": {
     "Mostly okay": 3,
-    "Stressed & on edge": 4,
-    "Feeling low": 6,
+    "Stressed & on edge": 5,
+    "Feeling low": 5,
     "Overwhelmed": 4
+  },
+  "age_groups": [
+    "13–17",
+    "18–24",
+    "25–34",
+    "35+"
+  ],
+  "share_by_age": {
+    "13–17": {
+      "Mostly okay": 0.204,
+      "Stressed & on edge": 0.232,
+      "Feeling low": 0.21,
+      "Overwhelmed": 0.353
+    },
+    "18–24": {
+      "Mostly okay": 0.337,
+      "Stressed & on edge": 0.231,
+      "Feeling low": 0.187,
+      "Overwhelmed": 0.245
+    },
+    "25–34": {
+      "Mostly okay": 0.418,
+      "Stressed & on edge": 0.201,
+      "Feeling low": 0.184,
+      "Overwhelmed": 0.197
+    },
+    "35+": {
+      "Mostly okay": 0.511,
+      "Stressed & on edge": 0.144,
+      "Feeling low": 0.198,
+      "Overwhelmed": 0.148
+    }
+  },
+  "one_in_by_age": {
+    "13–17": {
+      "Mostly okay": 5,
+      "Stressed & on edge": 4,
+      "Feeling low": 5,
+      "Overwhelmed": 3
+    },
+    "18–24": {
+      "Mostly okay": 3,
+      "Stressed & on edge": 4,
+      "Feeling low": 5,
+      "Overwhelmed": 4
+    },
+    "25–34": {
+      "Mostly okay": 2,
+      "Stressed & on edge": 5,
+      "Feeling low": 5,
+      "Overwhelmed": 5
+    },
+    "35+": {
+      "Mostly okay": 2,
+      "Stressed & on edge": 7,
+      "Feeling low": 5,
+      "Overwhelmed": 7
+    }
   },
   "suggestions": {
     "Mostly okay": {
@@ -187,6 +245,256 @@
         "kasama"
       ]
     }
+  },
+  "also_common": {
+    "Mostly okay": [
+      {
+        "id": "Q14",
+        "label": "Impatient when things got delayed",
+        "share": 0.217
+      },
+      {
+        "id": "Q42",
+        "label": "Hard to start doing things",
+        "share": 0.192
+      },
+      {
+        "id": "Q11",
+        "label": "Got upset easily",
+        "share": 0.175
+      },
+      {
+        "id": "Q40",
+        "label": "Worried I'd panic in front of others",
+        "share": 0.174
+      },
+      {
+        "id": "Q9",
+        "label": "Got so anxious I was relieved when it ended",
+        "share": 0.173
+      },
+      {
+        "id": "Q18",
+        "label": "Felt touchy",
+        "share": 0.148
+      },
+      {
+        "id": "Q2",
+        "label": "Dry mouth",
+        "share": 0.145
+      },
+      {
+        "id": "Q29",
+        "label": "Hard to calm down",
+        "share": 0.143
+      },
+      {
+        "id": "Q13",
+        "label": "Felt sad and down",
+        "share": 0.134
+      },
+      {
+        "id": "Q6",
+        "label": "Over-reacted to things",
+        "share": 0.129
+      },
+      {
+        "id": "Q27",
+        "label": "Very irritable",
+        "share": 0.125
+      },
+      {
+        "id": "Q32",
+        "label": "Interruptions bothered me",
+        "share": 0.122
+      }
+    ],
+    "Stressed & on edge": [
+      {
+        "id": "Q11",
+        "label": "Got upset easily",
+        "share": 0.753
+      },
+      {
+        "id": "Q9",
+        "label": "Got so anxious I was relieved when it ended",
+        "share": 0.709
+      },
+      {
+        "id": "Q40",
+        "label": "Worried I'd panic in front of others",
+        "share": 0.692
+      },
+      {
+        "id": "Q29",
+        "label": "Hard to calm down",
+        "share": 0.667
+      },
+      {
+        "id": "Q1",
+        "label": "Got upset over small things",
+        "share": 0.631
+      },
+      {
+        "id": "Q14",
+        "label": "Impatient when things got delayed",
+        "share": 0.626
+      },
+      {
+        "id": "Q6",
+        "label": "Over-reacted to things",
+        "share": 0.621
+      },
+      {
+        "id": "Q27",
+        "label": "Very irritable",
+        "share": 0.599
+      },
+      {
+        "id": "Q12",
+        "label": "Felt restless and on edge",
+        "share": 0.575
+      },
+      {
+        "id": "Q18",
+        "label": "Felt touchy",
+        "share": 0.571
+      },
+      {
+        "id": "Q13",
+        "label": "Felt sad and down",
+        "share": 0.562
+      },
+      {
+        "id": "Q33",
+        "label": "Felt tense",
+        "share": 0.55
+      }
+    ],
+    "Feeling low": [
+      {
+        "id": "Q13",
+        "label": "Felt sad and down",
+        "share": 0.872
+      },
+      {
+        "id": "Q26",
+        "label": "Felt down-hearted",
+        "share": 0.804
+      },
+      {
+        "id": "Q16",
+        "label": "Lost interest in things",
+        "share": 0.784
+      },
+      {
+        "id": "Q42",
+        "label": "Hard to start doing things",
+        "share": 0.719
+      },
+      {
+        "id": "Q5",
+        "label": "Couldn't get going",
+        "share": 0.703
+      },
+      {
+        "id": "Q11",
+        "label": "Got upset easily",
+        "share": 0.697
+      },
+      {
+        "id": "Q24",
+        "label": "Couldn't enjoy things",
+        "share": 0.686
+      },
+      {
+        "id": "Q31",
+        "label": "Couldn't get excited about anything",
+        "share": 0.652
+      },
+      {
+        "id": "Q27",
+        "label": "Very irritable",
+        "share": 0.577
+      },
+      {
+        "id": "Q1",
+        "label": "Got upset over small things",
+        "share": 0.573
+      },
+      {
+        "id": "Q3",
+        "label": "Couldn't feel anything good",
+        "share": 0.57
+      },
+      {
+        "id": "Q29",
+        "label": "Hard to calm down",
+        "share": 0.551
+      }
+    ],
+    "Overwhelmed": [
+      {
+        "id": "Q13",
+        "label": "Felt sad and down",
+        "share": 0.964
+      },
+      {
+        "id": "Q11",
+        "label": "Got upset easily",
+        "share": 0.95
+      },
+      {
+        "id": "Q26",
+        "label": "Felt down-hearted",
+        "share": 0.924
+      },
+      {
+        "id": "Q29",
+        "label": "Hard to calm down",
+        "share": 0.924
+      },
+      {
+        "id": "Q9",
+        "label": "Got so anxious I was relieved when it ended",
+        "share": 0.911
+      },
+      {
+        "id": "Q40",
+        "label": "Worried I'd panic in front of others",
+        "share": 0.91
+      },
+      {
+        "id": "Q1",
+        "label": "Got upset over small things",
+        "share": 0.908
+      },
+      {
+        "id": "Q27",
+        "label": "Very irritable",
+        "share": 0.899
+      },
+      {
+        "id": "Q5",
+        "label": "Couldn't get going",
+        "share": 0.886
+      },
+      {
+        "id": "Q33",
+        "label": "Felt tense",
+        "share": 0.881
+      },
+      {
+        "id": "Q16",
+        "label": "Lost interest in things",
+        "share": 0.88
+      },
+      {
+        "id": "Q42",
+        "label": "Hard to start doing things",
+        "share": 0.88
+      }
+    ]
   },
   "metrics": {
     "test_accuracy": 0.7979,

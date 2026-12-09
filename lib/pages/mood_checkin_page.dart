@@ -7,6 +7,7 @@ import '../services/wellness_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
+import '../widgets/age_group_sheet.dart';
 import '../widgets/pattern_result_sheet.dart';
 
 class MoodCheckinPage extends StatefulWidget {
@@ -512,11 +513,28 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
     );
   }
 
-  Future<KPage?> _showPatternResult(PatternModel model, PatternResult r) {
+  Future<KPage?> _showPatternResult(PatternModel model, PatternResult r) async {
+    // Asked once: the age group for "you're not alone". Dismissing counts as
+    // "prefer not to say", so it is never asked again.
+    var age = await PatternService.instance.ageGroup();
+    if (age == null && model.ageGroups.isNotEmpty) {
+      if (!mounted) return null;
+      age = await AgeGroupSheet.show(
+            context,
+            groups: model.ageGroups,
+            firstTime: true,
+          ) ??
+          PatternService.everyone;
+      await PatternService.instance.setAgeGroup(age);
+    }
+    if (!mounted) return null;
+
     return PatternResultSheet.show(
       context,
       model: model,
       result: r,
+      tapped: {..._tapped},
+      ageGroup: age ?? PatternService.everyone,
       showSupport:
           r.pattern == 'Overwhelmed' || _tapped.contains(_hopelessCardId),
     );

@@ -105,12 +105,10 @@ class MoodHistoryPage extends StatelessWidget {
       null => Icons.hourglass_empty_rounded,
     };
 
-    final counts = <String, int>{};
-    for (final r in patterns) {
-      final name = r['pattern'] as String;
-      counts[name] = (counts[name] ?? 0) + 1;
-    }
     final latest = patterns.first;
+    final latestName = latest['patternMix'] is String
+        ? 'between ${latest['pattern']} and ${latest['patternMix']}'
+        : latest['pattern'] as String;
 
     return [
       const SizedBox(height: 28),
@@ -144,7 +142,7 @@ class MoodHistoryPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Latest: ${latest['pattern']}',
+                        'Latest: $latestName',
                         style: TextStyle(
                           fontSize: 14,
                           color: cs.onSurfaceVariant,
@@ -155,27 +153,13 @@ class MoodHistoryPage extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final e in counts.entries)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: cs.primary.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '${e.key} × ${e.value}',
-                      style: TextStyle(fontSize: 13, color: cs.onSurface),
-                    ),
-                  ),
-              ],
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 170,
+              child: _PatternJourneyChart(
+                // Oldest to newest, last 12 pattern check-ins.
+                records: patterns.take(12).toList().reversed.toList(),
+              ),
             ),
           ],
         ),
@@ -838,4 +822,132 @@ class _IntensityChartPainter extends CustomPainter {
         oldDelegate.gridColor != gridColor ||
         oldDelegate.textColor != textColor;
   }
+}
+
+/// Pattern journey: each pattern check-in as a point on a lightest-to-heaviest
+/// scale of the four patterns, oldest to newest. "Between X and Y" results sit
+/// halfway between the two rows.
+class _PatternJourneyChart extends StatelessWidget {
+  final List<Map<String, dynamic>> records;
+
+  const _PatternJourneyChart({required this.records});
+
+  static double? _row(Map<String, dynamic> r) {
+    const order = PatternService.lightestToHeaviest;
+    final a = order.indexOf(r['pattern'] as String);
+    if (a < 0) return null;
+    final mix = r['patternMix'];
+    final b = mix is String ? order.indexOf(mix) : -1;
+    return b < 0 ? a.toDouble() : (a + b) / 2;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return CustomPaint(
+      painter: _PatternJourneyPainter(
+        rows: [for (final r in records) _row(r)].whereType<double>().toList(),
+        lineColor: cs.primary,
+        gridColor: cs.outlineVariant,
+        textColor: cs.onSurfaceVariant,
+      ),
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
+class _PatternJourneyPainter extends CustomPainter {
+  final List<double> rows;
+  final Color lineColor;
+  final Color gridColor;
+  final Color textColor;
+
+  _PatternJourneyPainter({
+    required this.rows,
+    required this.lineColor,
+    required this.gridColor,
+    required this.textColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const names = PatternService.lightestToHeaviest;
+    const left = 84.0;
+    const right = 12.0;
+    const top = 10.0;
+    const bottom = 22.0;
+    final w = size.width - left - right;
+    final h = size.height - top - bottom;
+    final n = names.length;
+
+    double yOf(double row) => top + h * (1 - row / (n - 1));
+
+    final text = TextPainter(textDirection: TextDirection.ltr);
+    void label(String s, Offset at, {bool alignRight = false}) {
+      text.text = TextSpan(
+        text: s,
+        style: TextStyle(color: textColor, fontSize: 11),
+      );
+      text.layout();
+      text.paint(
+        canvas,
+        Offset(
+            alignRight ? at.dx - text.width : at.dx, at.dy - text.height / 2),
+      );
+    }
+
+    final grid = Paint()
+      ..color = gridColor
+      ..strokeWidth = 1;
+    for (var i = 0; i < n; i++) {
+      final y = yOf(i.toDouble());
+      canvas.drawLine(Offset(left, y), Offset(size.width - right, y), grid);
+      label(PatternService.shortName[names[i]] ?? names[i], Offset(left - 8, y),
+          alignRight: true);
+    }
+
+    final points = [
+      for (var i = 0; i < rows.length; i++)
+        Offset(
+          rows.length == 1 ? left + w / 2 : left + w * i / (rows.length - 1),
+          yOf(rows[i]),
+        ),
+    ];
+
+    if (points.length > 1) {
+      final path = Path()..moveTo(points.first.dx, points.first.dy);
+      for (final p in points.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = lineColor
+          ..strokeWidth = 2
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+
+    final dot = Paint()..color = lineColor;
+    for (var i = 0; i < points.length; i++) {
+      final latest = i == points.length - 1;
+      if (latest) {
+        canvas.drawCircle(
+            points[i], 9, Paint()..color = lineColor.withValues(alpha: 0.2));
+      }
+      canvas.drawCircle(points[i], latest ? 5.5 : 4, dot);
+    }
+
+    final yAxis = size.height - text.height / 2 - 2;
+    label('Oldest', Offset(left, yAxis));
+    label('Newest', Offset(size.width - right, yAxis), alignRight: true);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PatternJourneyPainter old) =>
+      old.rows != rows ||
+      old.lineColor != lineColor ||
+      old.gridColor != gridColor ||
+      old.textColor != textColor;
 }
