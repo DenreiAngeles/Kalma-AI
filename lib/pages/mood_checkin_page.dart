@@ -95,6 +95,10 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
     }
 
     try {
+      if (safety) {
+        AppRouter.instance.go(KPage.safety);
+      }
+
       await WellnessService.instance.saveMood(
         mood: _selectedMood!,
         intensity: _intensity,
@@ -102,13 +106,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
         extra: extra,
       );
 
-      if (!mounted) return;
-
-      if (safety) {
-        showToast(context, "Saved. You don't have to go through this alone.");
-        AppRouter.instance.go(KPage.safety);
-        return;
-      }
+      if (!mounted || safety) return;
 
       if (result != null && model != null) {
         final next = await _showPatternResult(model, result);
@@ -121,7 +119,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
       AppRouter.instance.go(KPage.home);
     } catch (e) {
       debugPrint('Mood save error: $e');
-      if (!mounted) return;
+      if (!mounted || safety) return;
 
       showToast(context, 'Unable to save your mood. Please try again.');
     } finally {

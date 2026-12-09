@@ -52,7 +52,7 @@ All of the steps below are in [`analysis/02_patterns_model.ipynb`](analysis/02_p
 ### 3.1 Preparing the data
 - **Data:** 34,270 cleaned responses (cleaning is described in [README_DS.md](README_DS.md)).
 - **Inputs:** each of the 42 items becomes **1 if it applied "a good part of the time" or more** (answer 3–4), otherwise 0. That matches a card, which you either tap or don't.
-- **Safety items left out:** the two items about life feeling meaningless or not worthwhile (DASS items 21 and 38) are removed from the model's inputs. A rule handles them instead.
+- **Clustering and classifier inputs:** K-means uses all 42 binary items to define the survey-based patterns. DASS items 21 and 38 are excluded from the candidate cards for the phone classifier. In the app, a separate safety rule handles those two cards.
 - **Held-out test set:** 20% of people (6,854) are kept aside from the start, and nothing in training sees them.
 
 ### 3.2 Discovering patterns with K-means, and why k = 4
@@ -208,7 +208,7 @@ The model is exported once from Python as JSON. On the phone it is plain arithme
 </p>
 
 1. **Check in:** pick a mood and strength (unchanged), then optionally tap cards or *None of these*. If the section is skipped, nothing is predicted.
-2. **Save.** If a safety card was tapped, Kalma goes straight to the Safety page. Otherwise the pattern is predicted and saved.
+2. **Save.** If a safety card was tapped, Kalma opens the Safety page immediately while the regular mood save runs in the background. Otherwise the pattern is predicted and saved.
 3. **First time only:** Kalma asks for an age group, and *Prefer not to say* is allowed.
 4. **The result sheet** shows the pattern, *Why this pattern*, *You're not alone*, *Might help* tools (tap to open), and a "not a diagnosis" note.
 5. **Mood History** shows the trend and a chart of the last 12 pattern check-ins. A result that was "somewhere between" two patterns sits halfway between their rows. In the example below, the trend reads *getting heavier* even though the last check-in was lighter, because the trend rule compares the average of the last three check-ins with the three before.
