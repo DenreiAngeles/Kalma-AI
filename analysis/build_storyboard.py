@@ -85,6 +85,8 @@ def build():
     paragraph(canvas, "An exploratory analysis of depression, anxiety and stress survey responses, "
               "and what those findings suggest for an optional mobile check-in.",
               56, 271, 745, 22, HexColor("#D4E8E1"))
+    paragraph(canvas, "Batangas State University, The National Engineering University – Alangilan",
+              56, 188, 880, 17, white, True)
     paragraph(canvas, "Kalma Data Science + AI team  /  SDG 3 Good Health and Well-being",
               56, 151, 880, 16, HexColor("#A8E4D7"), True)
     paragraph(canvas, "Denrei Samuel M. Angeles  ·  Eon Maxell P. Busque<br/>"
