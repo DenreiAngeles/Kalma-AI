@@ -1,0 +1,71 @@
+{
+  "name": "kalma_mood_trends",
+  "version": 1,
+  "source": "StudentLife PAM check-ins (Wang et al., 2014; Zenodo 10.5281/zenodo.3529253, CC BY 4.0); Markov chain with population prior + CUSUM change-point detection",
+  "note": "Compares a person with their own usual. Not a diagnosis.",
+  "states": [
+    "good",
+    "neutral",
+    "heavy"
+  ],
+  "state_of_mood": {
+    "Happy": "good",
+    "Calm": "good",
+    "Grateful": "good",
+    "Okay": "neutral",
+    "Tired": "neutral",
+    "Anxious": "heavy",
+    "Sad": "heavy",
+    "Angry": "heavy",
+    "Overwhelmed": "heavy"
+  },
+  "load": {
+    "base": {
+      "good": 0.1,
+      "neutral": 0.4,
+      "heavy": 0.75
+    },
+    "slope": {
+      "good": -0.1,
+      "neutral": 0.1,
+      "heavy": 0.25
+    },
+    "formula": "clip(base[state] + slope[state] * (intensity - 3) / 2, 0, 1)"
+  },
+  "markov": {
+    "population_transitions": [
+      [
+        0.575962,
+        0.157692,
+        0.266346
+      ],
+      [
+        0.383495,
+        0.286408,
+        0.330097
+      ],
+      [
+        0.361783,
+        0.170701,
+        0.467516
+      ]
+    ],
+    "alpha": 10
+  },
+  "cusum": {
+    "warmup": 7,
+    "k": 0.15,
+    "h": 1.5,
+    "ewma_lambda": 0.1
+  },
+  "min_checkins": 7,
+  "alert_window": 5,
+  "metrics": {
+    "markov_logloss": 0.9846,
+    "markov_accuracy": 0.5301,
+    "cusum_detected_test": 0.875,
+    "cusum_false_alarms_per_30_test": 0.9107,
+    "students": 45,
+    "daily_checkins": 2273
+  }
+}

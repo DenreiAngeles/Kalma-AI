@@ -8,6 +8,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'safety.dart';
 import 'auth_service.dart';
 import 'memory_service.dart';
+import 'mood_trend_service.dart';
 import 'pattern_service.dart';
 
 class AiUnavailable implements Exception {
@@ -361,7 +362,12 @@ class AiChatSession {
     if (_patternLoaded) return;
     _patternLoaded = true;
     if (!await MemoryService.instance.isEnabled()) return;
-    _patternNote = await PatternService.instance.contextForAi();
+    final notes = await Future.wait([
+      PatternService.instance.contextForAi(),
+      MoodTrendService.instance.contextForAi(),
+    ]);
+    final joined = notes.whereType<String>().join(' ');
+    _patternNote = joined.isEmpty ? null : joined;
   }
 
   Future<void> _loadUserName() async {
