@@ -80,6 +80,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
     // Rule 1 (before the model): a safety card always goes to the Safety page.
     // Which card was tapped is deliberately not stored.
     final safety = model != null && model.isSafetyTap(_tapped);
+    final safetyMessenger = safety ? ScaffoldMessenger.of(context) : null;
 
     PatternResult? result;
     final extra = <String, dynamic>{};
@@ -119,7 +120,19 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
       AppRouter.instance.go(KPage.home);
     } catch (e) {
       debugPrint('Mood save error: $e');
-      if (!mounted || safety) return;
+      if (safety) {
+        if (safetyMessenger != null &&
+            safetyMessenger.mounted &&
+            AppRouter.instance.current == KPage.safety) {
+          safetyMessenger.showSnackBar(
+            const SnackBar(
+              content: Text('Your mood check-in could not be saved.'),
+            ),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
 
       showToast(context, 'Unable to save your mood. Please try again.');
     } finally {
