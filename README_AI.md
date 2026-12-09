@@ -316,11 +316,13 @@ Across every setting tried, CUSUM catches more downturns than the other two for 
 | File | Role |
 |---|---|
 | [`lib/services/mood_trend_model.dart`](lib/services/mood_trend_model.dart) | Pure Dart: `loadOf`, `nextStateProbabilities`, `cusum`, `explain` (the check-ins that added most to the alert), `isRoughPatch` |
-| [`lib/services/mood_trend_service.dart`](lib/services/mood_trend_service.dart) | Loads [`assets/models/kalma_mood_trend_model.json`](assets/models/kalma_mood_trend_model.json), summarises the last 60 check-ins, gives Gemini a one-line label |
+| [`lib/services/mood_trend_service.dart`](lib/services/mood_trend_service.dart) | Loads [`assets/models/kalma_mood_trend_model.json`](assets/models/kalma_mood_trend_model.json), reduces the last 60 records to one check-in per day (the latest, as in the notebook), summarises them, gives Gemini a one-line label |
 | [`lib/widgets/mood_trend_card.dart`](lib/widgets/mood_trend_card.dart) | *Your mood lately* on Mood History: the outlook bars, and when there's a rough patch, a gentle note with breathing / journal / Kasama and a link to Safety |
-| [`test/mood_trend_model_test.dart`](test/mood_trend_model_test.dart) | Dart-vs-Python parity on 65 cases plus edge cases and service tests |
+| [`test/mood_trend_model_test.dart`](test/mood_trend_model_test.dart) | Dart-vs-Python parity on 65 cases, edge cases, and service tests for same-day check-ins and long breaks |
 
-- **When it shows:** only after **7 check-ins**. A rough patch shows when CUSUM alerted within the last 5 check-ins.
+- **One check-in per day:** the model was tuned on the last check-in of each day, so the app uses the latest check-in of each local calendar day. Five check-ins on one bad afternoon count as one day.
+- **When it shows:** only after **7 days** with a check-in. A rough patch shows when CUSUM alerted within the last 5 days with a check-in **and** no more than 7 calendar days ago, so an old alert doesn't greet someone back from a break.
+- **Real dates in the wording:** the outlook says *like today*, *like yesterday*, or names the date of the last check-in.
 - **Privacy:** everything is computed on the phone from moods the app already stores, and nothing new is saved. Gemini gets one sentence (*heavier than this person's own usual* or *around their usual*): for the orb greeting, and in chat only with Memory on, like the pattern label.
 - **Safety:** the crisis-word and safety-card rules still run first and are unchanged.
 - **Testing:** the Dart model matched Python on all 65 parity cases: 2,758 checks of loads, outlook probabilities, CUSUM values, alerts and explanations, within 0.0001.

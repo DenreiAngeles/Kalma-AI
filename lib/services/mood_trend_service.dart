@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -9,23 +10,34 @@ import 'wellness_service.dart';
 /// What the history page and Gemini get from the mood trend model.
 class MoodTrendSummary {
   const MoodTrendSummary({
-    required this.checkins,
-    required this.today,
+    required this.days,
+    required this.lastState,
+    required this.lastCheckin,
+    required this.daysSinceLast,
     required this.next,
     required this.roughPatch,
     required this.reasons,
   });
 
-  /// How many check-ins the summary is based on.
-  final int checkins;
+  /// How many days with a check-in the summary is based on (one check-in,
+  /// the latest, per local calendar day).
+  final int days;
 
   /// State of the latest check-in (good / neutral / heavy).
-  final String today;
+  final String lastState;
+
+  /// Local time of the latest check-in.
+  final DateTime lastCheckin;
+
+  /// Calendar days from the latest check-in to now (0 = today).
+  final int daysSinceLast;
 
   /// Probability of each state coming next, e.g. {'good': 0.5, ...}.
   final Map<String, double> next;
 
-  /// An alert fired within the model's alert window.
+  /// An alert fired on one of the last [MoodTrendModel.alertWindow] days with
+  /// a check-in, and no more than [MoodTrendService.alertMaxAgeDays] calendar
+  /// days ago.
   final bool roughPatch;
 
   /// The check-ins that added most to the alert, newest-first indices into
@@ -44,6 +56,10 @@ class MoodTrendService {
   static const String assetPath = 'assets/models/kalma_mood_trend_model.json';
   static const int historyLimit = 60;
 
+  /// A rough-patch alert stops showing once it is this many calendar days
+  /// old, so a person who takes a break doesn't come back to an old alert.
+  static const int alertMaxAgeDays = 7;
+
   MoodTrendModel? _model;
 
   Future<MoodTrendModel?> load() async {
@@ -57,40 +73,72 @@ class MoodTrendService {
     return _model;
   }
 
+  static DateTime? _dateOf(Object? v) => switch (v) {
+        Timestamp t => t.toDate(),
+        DateTime d => d,
+        _ => null,
+      };
+
+  /// Calendar day as a UTC date, so day differences ignore daylight saving.
+  static DateTime _day(DateTime local) =>
+      DateTime.utc(local.year, local.month, local.day);
+
   /// Summary from mood records, newest first (as Firestore returns them).
-  /// Records with an unknown mood or no intensity are skipped. Returns null
-  /// below the model's minimum number of check-ins.
+  ///
+  /// The model was trained and tuned on **one check-in per day** (the last
+  /// one of each day, see analysis/04_mood_trends.ipynb), so the records are
+  /// reduced the same way: the latest valid check-in per local calendar day.
+  /// Records with an unknown mood or no intensity are skipped. A record
+  /// without a date yet (a pending server timestamp) counts as now.
+  /// Returns null below the model's minimum number of days.
   static MoodTrendSummary? summarize(
     MoodTrendModel model,
-    List<Map<String, dynamic>> moodsNewestFirst,
-  ) {
-    // Oldest first, keeping each record's position in the newest-first list.
-    final kept = <({int index, String state, double load})>[];
-    for (var i = moodsNewestFirst.length - 1; i >= 0; i--) {
+    List<Map<String, dynamic>> moodsNewestFirst, {
+    DateTime? now,
+  }) {
+    final clock = (now ?? DateTime.now()).toLocal();
+
+    // Newest first; the first valid record seen for a day is that day's latest.
+    final seen = <DateTime>{};
+    final newestFirst =
+        <({int index, String state, double load, DateTime at})>[];
+    for (var i = 0; i < moodsNewestFirst.length; i++) {
       final m = moodsNewestFirst[i];
       final mood = m['mood'];
       final intensity = m['intensity'];
       if (mood is! String || intensity is! num) continue;
       final load = model.loadOf(mood, intensity.toInt());
       if (load == null) continue;
-      kept.add((index: i, state: model.stateOf(mood)!, load: load));
+      final at = (_dateOf(m['createdAt']) ?? clock).toLocal();
+      if (!seen.add(_day(at))) continue;
+      newestFirst
+          .add((index: i, state: model.stateOf(mood)!, load: load, at: at));
     }
-    if (kept.length < model.minCheckins) return null;
+    if (newestFirst.length < model.minCheckins) return null;
 
-    final states = [for (final c in kept) c.state];
-    final loads = [for (final c in kept) c.load];
+    final daily = newestFirst.reversed.toList(); // oldest first
+    final states = [for (final c in daily) c.state];
+    final loads = [for (final c in daily) c.load];
     final probs = model.nextStateProbabilities(states)!;
-    final roughPatch = model.isRoughPatch(loads);
 
+    final alerts = model.cusum(loads).alerts;
+    final today = _day(clock);
+    final roughPatch = alerts.isNotEmpty &&
+        alerts.last >= daily.length - model.alertWindow &&
+        today.difference(_day(daily[alerts.last].at)).inDays < alertMaxAgeDays;
+
+    final last = daily.last;
     return MoodTrendSummary(
-      checkins: kept.length,
-      today: states.last,
+      days: daily.length,
+      lastState: last.state,
+      lastCheckin: last.at,
+      daysSinceLast: today.difference(_day(last.at)).inDays,
       next: {
         for (var j = 0; j < model.states.length; j++) model.states[j]: probs[j],
       },
       roughPatch: roughPatch,
       reasons: roughPatch
-          ? [for (final i in model.explain(loads)) kept[i].index]
+          ? [for (final i in model.explain(loads)) daily[i].index]
           : const [],
     );
   }
@@ -112,7 +160,7 @@ class MoodTrendService {
       if (s == null) return null;
       return s.roughPatch
           ? 'Recent mood check-ins have been heavier than this person\'s own '
-                'usual (an on-device trend signal, not a diagnosis).'
+              'usual (an on-device trend signal, not a diagnosis).'
           : 'Recent mood check-ins are around this person\'s own usual.';
     } catch (e) {
       debugPrint('Mood trend context error: $e');

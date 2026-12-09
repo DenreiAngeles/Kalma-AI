@@ -44,9 +44,26 @@ class _MoodTrendCardState extends State<MoodTrendCard> {
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
+  /// Lead-in for the outlook, worded from the latest check-in's real date.
+  String _outlookLead(MoodTrendSummary s) {
+    final kind = _todayPhrase[s.lastState] ?? 'a day';
+    final when = switch (s.daysSinceLast) {
+      0 => 'like today',
+      1 => 'like yesterday',
+      _ => 'like your last check-in (${_shortDate(s.lastCheckin)})',
+    };
+    return 'After $kind $when, your next check-in has tended to be:';
+  }
+
   String _shortDate(Object? ts) {
-    if (ts is! Timestamp) return 'recently';
-    final d = ts.toDate().toLocal();
+    final DateTime d;
+    if (ts is Timestamp) {
+      d = ts.toDate().toLocal();
+    } else if (ts is DateTime) {
+      d = ts.toLocal();
+    } else {
+      return 'recently';
+    }
     return '${d.day} ${_monthNames[d.month - 1]}';
   }
 
@@ -88,8 +105,8 @@ class _MoodTrendCardState extends State<MoodTrendCard> {
           ),
         ),
         const SizedBox(height: 4),
-        Sub('Compared with your own usual, from your last '
-            '${s.checkins} check-ins.'),
+        Sub('Compared with your own usual, from ${s.days} days '
+            'of check-ins (the latest one each day).'),
         if (s.roughPatch) ...[
           const SizedBox(height: 12),
           _roughPatch(context, s),
@@ -139,8 +156,7 @@ class _MoodTrendCardState extends State<MoodTrendCard> {
           ),
           const SizedBox(height: 4),
           Text(
-            'After ${_todayPhrase[s.today] ?? 'a day'} like today, '
-            'your next check-in has tended to be:',
+            _outlookLead(s),
             style: TextStyle(color: muted, fontSize: 12.5, height: 1.35),
           ),
           const SizedBox(height: 10),
