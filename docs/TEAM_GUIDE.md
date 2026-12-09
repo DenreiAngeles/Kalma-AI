@@ -1,8 +1,9 @@
-# Kalma × DASS-42: our Data Science + AI project
+# Kalma × DASS-42: team guide (internal)
 
-This explains everything we've built for **Fundamentals of Data Science** and **Artificial Intelligence** on top of our juniors' Kalma app: what it is, where the files are, the numbers we'll present, and what's still left.
+> **For the team, not for submission.** The documents for the professor are [README_DS.md](../README_DS.md) and [README_AI.md](../README_AI.md). This guide keeps our internal notes: Q&A prep, setup quirks and what's left.
 
-**Branch:** `feature/kalma-dass-eda` (built on the juniors' `develop` branch).
+**Repo:** our fork, `DenreiAngeles/Kalma-DS-AI` (the juniors' repo is the `upstream` remote; we don't push there).
+**Branch:** `feature/kalma-dass-eda`, built on the juniors' `develop` branch. The fork's `main` is only the juniors' showcase README, with unrelated history, so **make `feature/kalma-dass-eda` the default branch before submitting** (Settings → General → Default branch).
 
 ---
 
@@ -10,7 +11,7 @@ This explains everything we've built for **Fundamentals of Data Science** and **
 
 1. **Data Science.** We explored **34,270 real responses** to the DASS-42, a standard depression, anxiety and stress questionnaire. 63% of respondents are from ASEAN countries and 73% are aged 13–24. Among young ASEAN respondents, about half scored severe or worse on depression or anxiety.
 2. **AI.** K-means clustering found **4 common "experience patterns"**: *Mostly okay*, *Stressed & on edge*, *Feeling low* and *Overwhelmed*. A Logistic Regression model then learned to recognise a person's pattern from just **10 tappable cards** instead of all 42 questions. It's right about **80%** of the time on people it never saw.
-3. **In the app.** Kalma's daily mood check-in now has optional weekly cards. Kalma tells the person which pattern their week fits, how many young people in ASEAN share it (*"You're not alone. About 1 in 4…"*), and which Kalma tools might help. It also tracks whether recent weeks are getting lighter or heavier. The model runs **on the phone** and is only 44 numbers in a 4 KB file. **Gemini never scores anything**; it only receives the pattern label for wording.
+3. **In the app.** Kalma's daily mood check-in now has optional weekly cards. Kalma tells the person which pattern their week fits and **why** (the cards that pointed to it). It shows how many people in the data, or people their age, share it (*"You're not alone. About 1 in 4…"*), which other experiences are common in that pattern, and which Kalma tools might help. Mood History charts the pattern over time. The model runs **on the phone**: 44 numbers in a ~10 KB file. **Gemini never scores anything**; it only receives the pattern label for wording.
 
 > **Not a diagnosis.** Everywhere in the app and the presentation, patterns are described as common combinations of experiences, not conditions.
 
@@ -23,7 +24,7 @@ This explains everything we've built for **Fundamentals of Data Science** and **
 | `analysis/01_dass_eda.ipynb` | **DS:** cleaning + exploratory data analysis |
 | `analysis/02_patterns_model.ipynb` | **AI:** clustering, card selection, model comparison, export |
 | `analysis/dass_utils.py` | Shared cleaning and scoring code used by both notebooks |
-| `analysis/charts/` | 19 storyboard-ready charts (PNG, 300 dpi). 01–09 = DS, 10–19 = AI |
+| `analysis/charts/` | 21 storyboard-ready charts (PNG, 300 dpi). 01–09 = DS, 10–21 = AI |
 | `analysis/outputs/insights.json` | Headline EDA numbers |
 | `analysis/outputs/kalma_patterns_model.json` | The trained model the app uses |
 | `assets/models/kalma_patterns_model.json` | Same model, bundled into the app |
@@ -126,7 +127,9 @@ There are also 2 **safety cards**: *"Felt life wasn't worth it"* and *"Felt life
 - **Trend:** Kalma compares the last few pattern check-ins with the ones before. The result is *getting lighter*, *about the same* or *getting heavier*.
 
 ### Step 5: "You're not alone"
-Among young ASEAN respondents: Mostly okay ≈ **1 in 3**, Stressed & on edge ≈ **1 in 4**, Feeling low ≈ **1 in 6**, Overwhelmed ≈ **1 in 4**. Chart: `19_not_alone`.
+Among all respondents: Mostly okay ≈ **1 in 3**, Stressed & on edge ≈ **1 in 5**, Feeling low ≈ **1 in 5**, Overwhelmed ≈ **1 in 4**. If the user picks an age group (asked once, kept on the phone), the app uses that group's numbers instead, e.g. Overwhelmed is 1 in 3 at 13–17 but 1 in 7 at 35+. Charts: `19_not_alone`, `20_also_common`, `21_patterns_by_age`.
+
+We changed this from "young people in ASEAN" because it felt exclusive, and because it overclaimed: these are online test-takers, not a national sample.
 
 ---
 
@@ -137,8 +140,8 @@ Among young ASEAN respondents: Mostly okay ≈ **1 in 3**, Stressed & on edge �
 2. New optional section: *"This past week, did any of these happen often?"* Tap any cards, or *None of these*. If they skip it, nothing is guessed.
 3. Save:
    - **Safety card tapped:** goes to the Safety page.
-   - **Otherwise:** a **result sheet** shows the pattern, *"You're not alone. About 1 in N young people in ASEAN have a week like this"*, matched tools (tap to open), and a "not a diagnosis" note.
-4. **Mood history** shows *Your weekly patterns*: the trend plus how often each pattern came up.
+   - **Otherwise:** the first time, a one-time age-group question. Then a **result sheet** shows the pattern, *Why this pattern*, *"You're not alone. About 1 in N…"* with common experiences, matched tools (tap to open), and a "not a diagnosis" note.
+4. **Mood history** shows *Your weekly patterns*: the trend plus a chart of the last 12 pattern check-ins.
 5. **Gemini** gets only the pattern label and trend, never the cards or any score.
    - The orb's home greeting always gets it.
    - The chat gets it **only if the user turned on Memory** in Profile.
@@ -167,7 +170,7 @@ uv pip install --python .venv/bin/python pandas numpy matplotlib seaborn scikit-
 
 **App tests** (from the repo root):
 ```bash
-flutter test     # 7 tests, including 52 Dart-vs-Python parity cases
+flutter test     # 10 tests, including 52 Dart-vs-Python parity cases
 ```
 
 **Running on the iOS simulator** needs two local fixes that are **not committed**, because the juniors' project doesn't build on iOS / Xcode 27 as-is:
@@ -179,30 +182,20 @@ flutter test     # 7 tests, including 52 Dart-vs-Python parity cases
 ## Status
 
 **Done**
-- EDA notebook and charts, pushed.
-- AI notebook and charts (k = 4 version), pushed.
-- Flutter feature: cards, safety rule, result sheet, history trend, Gemini context, parity tests. Committed on the branch; check `git log`.
-- The app builds and launches on the iOS simulator.
-
-**Blocked: testing saves on the simulator**
-- The juniors' Firebase uses **App Check**, which blocks debug builds until their token is registered. Our simulator's token is `A4F923B6-4C37-47FC-83FC-FA379F3C22FC`.
-- Someone with access to the `kalma-88504` Firebase project needs to add it: Firebase Console → App Check → Apps → iOS app → ⋮ → *Manage debug tokens*. Until then, saving check-ins and Gemini both fail on the simulator.
-- Testing on a real phone with a release build might avoid this, but it hasn't been tried.
-- After that, also check the **Firestore security rules** (not in the repo) allow the new pattern fields. Test: do a check-in without cards, then one with cards.
+- EDA and AI notebooks, charts 01–21.
+- Flutter feature: cards, safety rule, result sheet (*Why this pattern*, *You're not alone*, common experiences, tools), one-time age group, history trend and journey chart, Gemini context, 10 tests.
+- Firestore rules for `users/{uid}/moods` updated to allow and validate the pattern fields. Saving was verified end to end on the iOS simulator.
+- The simulator's App Check debug token is registered (`A4F923B6-4C37-47FC-83FC-FA379F3C22FC`). A new simulator or a reinstall prints a new token in the log, and that one needs adding too.
+- README_DS.md and README_AI.md for the professor.
 
 **To tell the juniors**
-- Confirm `develop` is the branch they'll submit.
-- The App Check token above, and the two iOS build fixes.
+- We changed the moods rule in their Firestore, and why: it allows the five pattern fields.
+- The two iOS build fixes above.
 - Small existing bug: `sandali_page.dart:253` resets the orb inside `dispose()`, which triggers a debug-mode warning.
-- Existing gap: deleting an account doesn't delete the user's subcollections (moods, journal, contacts). That matters more now that check-ins hold wellbeing data.
+- Existing gap: deleting an account doesn't delete the user's subcollections (moods, journal, contacts).
 
 **Still to do**
-- [ ] Test the full flow on a device once App Check is sorted, and take real screenshots.
-- [ ] **Storyboard** (our only submission). It must be an ASEAN Data Science Explorers-style landscape PDF, ≤ 15 pages including the cover (references excluded), ≤ 20 MB. Rough flow:
-  - Problem (EDA charts 03, 04, 05, 08)
-  - Data and cleaning (01, 02, 09)
-  - Patterns (10, 11, 12)
-  - Model (13, 14, 15, 18)
-  - Feature in Kalma (screenshots and 19)
-  - Impact, viability and responsible AI
-  - Team
+- [ ] Ask the prof whether a downloadable public dataset is fine, since they said "ideally an API". The notebook downloads the data from the source URL automatically.
+- [ ] **Storyboard (DS):** ASEAN Data Science Explorers-style landscape PDF, ≤ 15 pages including the cover (references excluded), ≤ 20 MB.
+- [ ] **Two videos, 8–10 minutes each:** one DS, one AI. One presenter is fine.
+- [ ] Before submitting: make `feature/kalma-dass-eda` the fork's default branch, and add the prof as a collaborator (the fork is private).

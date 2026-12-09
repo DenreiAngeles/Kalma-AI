@@ -1,11 +1,13 @@
 # Kalma — data analysis (Data Science + AI project)
 
+Full write-ups: [README_DS.md](../README_DS.md) (Data Science) and [README_AI.md](../README_AI.md) (AI).
+
 | File | Course | What it is |
 |---|---|---|
 | `01_dass_eda.ipynb` | Fundamentals of Data Science | EDA on the DASS-42 dataset |
 | `02_patterns_model.ipynb` | Artificial Intelligence | K-means experience patterns, card selection, classifier comparison, export for the app |
 | `dass_utils.py` | both | Shared loading, cleaning and scoring |
-| `charts/` | both | Storyboard-ready charts (PNG, 300 dpi); 01–09 EDA, 10–19 AI |
+| `charts/` | both | Storyboard-ready charts (PNG, 300 dpi); 01–09 EDA, 10–21 AI |
 | `outputs/insights.json` | DS | Headline EDA numbers |
 | `outputs/dass_clean_scores.csv` | DS | Cleaned, scored data (no item-level answers) |
 | `outputs/kalma_patterns_model.json` | AI | The model the app uses (cards, weights, threshold, suggestions) |
