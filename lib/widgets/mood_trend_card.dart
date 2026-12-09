@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 import '../services/mood_trend_model.dart';
 import '../services/mood_trend_service.dart';
 import '../services/pattern_service.dart';
+import '../services/recommendation_service.dart';
 import '../state/app_state.dart';
+import '../theme/palette.dart';
+import 'common.dart';
 
 /// "Your mood lately": the next-mood outlook from the personal Markov chain
 /// and, when CUSUM flags a rough patch, a gentle note with tools. Shows
 /// nothing until the person has enough check-ins.
+///
+/// Styled with KPalette and the same building blocks as the pattern result
+/// sheet: white bordered cards, a soft green callout, chips and tool rows.
 class MoodTrendCard extends StatefulWidget {
   const MoodTrendCard({super.key, required this.moodsNewestFirst});
 
@@ -23,23 +29,19 @@ class _MoodTrendCardState extends State<MoodTrendCard> {
 
   static const _stateLabels = {
     'good': 'A good day',
-    'neutral': 'An okay or tired day',
+    'neutral': 'Okay or tired',
     'heavy': 'A heavier day',
   };
 
+  static const _todayPhrase = {
+    'good': 'a good day',
+    'neutral': 'an okay or tired day',
+    'heavy': 'a heavier day',
+  };
+
   static const _monthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
   String _shortDate(Object? ts) {
@@ -71,15 +73,10 @@ class _MoodTrendCardState extends State<MoodTrendCard> {
     MoodTrendModel model,
     MoodTrendSummary s,
   ) {
-    final cs = Theme.of(context).colorScheme;
-    final colors = {
-      'good': Colors.teal,
-      'neutral': Colors.blueGrey,
-      'heavy': Colors.deepPurple,
-    };
+    final p = KPalette.of(context);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 28),
         Text(
@@ -87,161 +84,261 @@ class _MoodTrendCardState extends State<MoodTrendCard> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: cs.onSurface,
+            color: p.ink,
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Compared with your own usual, from your last ${s.checkins} check-ins.',
-          style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
+        Sub('Compared with your own usual, from your last '
+            '${s.checkins} check-ins.'),
         if (s.roughPatch) ...[
-          _roughPatch(context, s),
           const SizedBox(height: 12),
+          _roughPatch(context, s),
         ],
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: cs.outlineVariant),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'After a day like today, what usually comes next for you',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface,
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (final state in model.states) ...[
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 150,
-                      child: Text(
-                        _stateLabels[state] ?? state,
-                        style: TextStyle(fontSize: 14, color: cs.onSurface),
-                      ),
-                    ),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: LinearProgressIndicator(
-                          value: s.next[state] ?? 0,
-                          minHeight: 10,
-                          backgroundColor: cs.outlineVariant,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            colors[state] ?? cs.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 48,
-                      child: Text(
-                        '${((s.next[state] ?? 0) * 100).round()}%',
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-              ],
-              Text(
-                'A pattern from your past check-ins, not a forecast.',
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
+        const SizedBox(height: 12),
+        _outlook(context, model, s),
       ],
     );
   }
 
+  /// White bordered card, like KCard but without its top margin.
+  Widget _card(KPalette p, Widget child) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: p.sf,
+          border: Border.all(color: p.ln),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: child,
+      );
+
+  Widget _outlook(
+      BuildContext context, MoodTrendModel model, MoodTrendSummary s) {
+    final p = KPalette.of(context);
+    final muted = p.ink.withValues(alpha: 0.75);
+
+    return _card(
+      p,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.insights_rounded, color: p.pr, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'What usually comes next for you',
+                  style: TextStyle(
+                    color: p.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'After ${_todayPhrase[s.today] ?? 'a day'} like today, '
+            'your next check-in has tended to be:',
+            style: TextStyle(color: muted, fontSize: 12.5, height: 1.35),
+          ),
+          const SizedBox(height: 10),
+          for (final state in model.states)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 112,
+                    child: Text(
+                      _stateLabels[state] ?? state,
+                      style: TextStyle(color: p.ink, fontSize: 12.5),
+                    ),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: s.next[state] ?? 0,
+                        minHeight: 8,
+                        backgroundColor: p.ln,
+                        valueColor: AlwaysStoppedAnimation(p.pr),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 38,
+                    child: Text(
+                      '${((s.next[state] ?? 0) * 100).round()}%',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          Text(
+            'A pattern from your past check-ins, not a forecast.',
+            style: TextStyle(color: muted, fontSize: 11.5, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _roughPatch(BuildContext context, MoodTrendSummary s) {
-    final cs = Theme.of(context).colorScheme;
-    final tools = PatternService.toolsFor(const [
-      'breathing',
-      'journal',
-      'kasama',
-    ]);
+    final p = KPalette.of(context);
+    final muted = p.ink.withValues(alpha: 0.75);
+    final body = TextStyle(color: p.ink, fontSize: 14, height: 1.4);
+    final tools =
+        PatternService.toolsFor(const ['breathing', 'journal', 'kasama']);
     final reasons = [
       for (final i in s.reasons)
         '${widget.moodsNewestFirst[i]['mood']} · '
             '${_shortDate(widget.moodsNewestFirst[i]['createdAt'])}',
     ];
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cs.primaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: p.soft,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.cloud_outlined, color: cs.primary, size: 26),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Things have felt heavier than usual for you lately',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: cs.onSurface,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.cloud_outlined, color: p.pr, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Things have felt heavier than usual lately',
+                          style: body.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'That happens to everyone. Be gentle with yourself.',
+                          style: body,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (reasons.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'These check-ins weighed on it most:',
+                  style: TextStyle(color: muted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final r in reasons)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.sf,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          r,
+                          style: TextStyle(color: p.ink, fontSize: 13),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (tools.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const CardTitle('Might help'),
+          const SizedBox(height: 8),
+          for (final t in tools) _toolRow(p, muted, t),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => AppRouter.instance.go(KPage.safety),
+            icon: const Icon(Icons.favorite_rounded, size: 18),
+            label: const Text('Need someone now? See support options'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Same outlined row as the "Might help" tools in the pattern result sheet.
+  Widget _toolRow(KPalette p, Color muted, WellnessRecommendation t) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: p.sf,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => AppRouter.instance.go(t.destination),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: p.ln),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Icon(t.icon, color: p.pr, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.title,
+                        style: TextStyle(
+                          color: p.ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        t.description,
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'That happens to everyone. Be gentle with yourself; '
-            'one of these might help a little.',
-            style: TextStyle(fontSize: 14, height: 1.4, color: cs.onSurface),
-          ),
-          if (reasons.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Mostly from: ${reasons.join(', ')}',
-              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                Icon(Icons.chevron_right_rounded, color: muted),
+              ],
             ),
-          ],
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final t in tools)
-                ActionChip(
-                  avatar: Icon(t.icon, size: 18),
-                  label: Text(t.title),
-                  onPressed: () => AppRouter.instance.go(t.destination),
-                ),
-            ],
           ),
-          const SizedBox(height: 10),
-          TextButton.icon(
-            onPressed: () => AppRouter.instance.go(KPage.safety),
-            icon: const Icon(Icons.health_and_safety_outlined, size: 18),
-            label: const Text('Need someone now? Open Safety'),
-          ),
-        ],
+        ),
       ),
     );
   }
