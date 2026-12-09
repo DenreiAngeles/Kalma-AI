@@ -1,6 +1,6 @@
 # Kalma: Data Science + AI Final Projects
 
-This repository is a **fork of [Kalma](https://github.com/JaredAningalan/Kalma)**, a Flutter + Firebase mobile companion for emotional wellness support, built by a 3rd-year team at Batangas State University, The National Engineering University, Alangilan Campus.
+This repository is a **fork of [Kalma](https://github.com/JaredAningalan/Kalma)**, a Flutter + Firebase mobile companion for emotional wellness support built by the 3rd-year team we coordinated with throughout this project.
 
 On top of their app, we analysed 34,270 responses to the DASS-42 questionnaire. We then used that data to add an on-device AI feature: Kalma's check-in now recognises which of four experience patterns a person's week fits, explains why, tells them they're not alone, and suggests matching tools.
 
