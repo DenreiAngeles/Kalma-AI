@@ -4,10 +4,11 @@
 **Team:** Denrei Samuel M. Angeles · Eon Maxell P. Busque · Janison Giane A. Bustos · Hubert Ross O. San Gil
 **Repository:** fork of [JaredAningalan/Kalma](https://github.com/JaredAningalan/Kalma), a mobile companion for emotional wellness support
 **Companion document:** [README_AI.md](README_AI.md) shows how these findings became a feature inside the app.
+**Presentation:** [Watch the Data Science presentation](https://drive.google.com/file/d/1uiwcCdcrsNAkAYisRMR2y5aUp6aQP6nD/view)
 
 [Read the Data Science storyboard (PDF)](docs/kalma-ds-storyboard.pdf). It follows the ASEAN Data Science Explorers landscape storyboard format for this course. See [Reproduce the storyboard](#reproduce-the-storyboard) for the source figures and PDF build steps.
 
-> **Not a diagnosis.** This analysis describes the people who took an online questionnaire. It does not diagnose anyone, and it does not measure whole countries.
+> **Note:** This analysis is not a diagnosis. It describes the people who took an online questionnaire, not whole countries.
 
 ---
 

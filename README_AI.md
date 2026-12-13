@@ -5,7 +5,7 @@
 **Repository:** fork of [JaredAningalan/Kalma](https://github.com/JaredAningalan/Kalma), a Flutter + Firebase mobile companion for emotional wellness support
 **Builds on:** [README_DS.md](README_DS.md), the exploratory analysis of 34,270 DASS-42 responses
 
-> **Not a diagnosis.** Patterns describe common combinations of experiences. The app never labels anyone with a condition.
+> **Note:** This is not a diagnosis. Patterns describe common combinations of experiences, and the app never labels anyone with a condition.
 
 <p align="center">
   <img src="docs/screenshots/ds_ai_result_feeling_low.png" width="240" alt="Result: Feeling low">
