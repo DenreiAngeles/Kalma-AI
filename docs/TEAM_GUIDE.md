@@ -1,8 +1,8 @@
 # Kalma × DASS-42: team guide (internal)
 
-> **For the team, not for submission.** The documents for the professor are [README_DS.md](../README_DS.md) and [README_AI.md](../README_AI.md). This guide keeps our internal notes: Q&A prep, setup quirks and what's left.
+> **For the team, not for submission.** The Data Science and AI work now live in two repositories: [Kalma-DS](https://github.com/DenreiAngeles/Kalma-DS) (Data Science) and this one, Kalma-AI (AI). The README for the professor is [README.md](../README.md). The Data Science notebooks, charts and storyboard moved to Kalma-DS, so some DS rows below describe files that are no longer here. This guide keeps our internal notes: Q&A prep, setup quirks and what's left.
 
-**Repo:** our fork, `DenreiAngeles/Kalma-DS-AI` (the juniors' repo is the `upstream` remote; we don't push there).
+**Repo:** our fork, `DenreiAngeles/Kalma-AI` (renamed from `Kalma-DS-AI`) (the juniors' repo is the `upstream` remote; we don't push there).
 **Branch:** `feature/kalma-dass-eda`, built on the juniors' `develop` branch. The fork's `main` is only the juniors' showcase README, with unrelated history, so **make `feature/kalma-dass-eda` the default branch before submitting** (Settings → General → Default branch).
 
 ---
@@ -21,11 +21,11 @@
 
 | Path | What it is |
 |---|---|
-| `analysis/01_dass_eda.ipynb` | **DS:** cleaning + exploratory data analysis |
+| `analysis/01_dass_eda.ipynb` | **DS (now in Kalma-DS):** cleaning + exploratory data analysis |
 | `analysis/02_patterns_model.ipynb` | **AI:** clustering, card selection, model comparison, export |
 | `analysis/dass_utils.py` | Shared cleaning and scoring code used by both notebooks |
 | `analysis/charts/` | 21 storyboard-ready charts (PNG, 300 dpi). 01–09 = DS, 10–21 = AI |
-| `analysis/outputs/insights.json` | Headline EDA numbers |
+| `analysis/outputs/insights.json` | **DS (now in Kalma-DS):** headline EDA numbers |
 | `analysis/outputs/kalma_patterns_model.json` | The trained model the app uses |
 | `assets/models/kalma_patterns_model.json` | Same model, bundled into the app |
 | `lib/services/pattern_model.dart` | The model in Dart (pure maths, no Firebase) |
@@ -186,7 +186,7 @@ flutter test     # 10 tests, including 52 Dart-vs-Python parity cases
 - Flutter feature: cards, safety rule, result sheet (*Why this pattern*, *You're not alone*, common experiences, tools), one-time age group, history trend and journey chart, Gemini context, 10 tests.
 - Firestore rules for `users/{uid}/moods` updated to allow and validate the pattern fields. Saving was verified end to end on the iOS simulator.
 - The simulator's App Check debug token is registered (`A4F923B6-4C37-47FC-83FC-FA379F3C22FC`). A new simulator or a reinstall prints a new token in the log, and that one needs adding too.
-- README_DS.md and README_AI.md for the professor.
+- README.md in each repository for the professor (Kalma-DS and Kalma-AI).
 
 **To tell the juniors**
 - We changed the moods rule in their Firestore, and why: it allows the five pattern fields.
