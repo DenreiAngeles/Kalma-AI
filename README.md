@@ -4,6 +4,7 @@
 **Team:** Denrei Samuel M. Angeles · Eon Maxell P. Busque · Janison Giane A. Bustos · Hubert Ross O. San Gil
 **Repository:** fork of [JaredAningalan/Kalma](https://github.com/JaredAningalan/Kalma), a Flutter + Firebase mobile companion for emotional wellness support built by the 3rd-year team we coordinated with throughout this project
 **Builds on:** the exploratory analysis of 34,270 DASS-42 responses in our Data Science repository, [Kalma-DS](https://github.com/DenreiAngeles/Kalma-DS)
+**Presentation:** [Watch the AI presentation](https://drive.google.com/file/d/1GujsyH9W3wLlXpcSPfnjxDqLXwl1rgok/view)
 
 > **Note:** This is not a diagnosis. Patterns describe common combinations of experiences, and the app never labels anyone with a condition.
 
